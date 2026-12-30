@@ -16,6 +16,9 @@ def file_case(conn, obs_id, priority, reason):
 
 def resolve_case(conn, case_id, decision, reason):
     """READ COMMITTED: the row lock makes a second resolver wait, then match no row."""
+    # The first reviewer's UPDATE locks the case row until it commits.
+    # A second reviewer waits, then PostgreSQL checks status='open' again.
+    # The case is now resolved, so no row changes and we return False.
     with conn.transaction():
         done = conn.execute("""UPDATE review_case SET status='resolved', decision=%s, decision_reason=%s
             WHERE case_id=%s AND status='open'""", [decision, reason, case_id]).rowcount
